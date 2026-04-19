@@ -25,7 +25,7 @@ func recognizeTransaction(
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue(
-        "Bearer 7b049c5f24694bc08080a9ce16ea8f54.7htIJBJWq5OhtNDW",
+        "Bearer API",
         forHTTPHeaderField: "Authorization"
     )
     
