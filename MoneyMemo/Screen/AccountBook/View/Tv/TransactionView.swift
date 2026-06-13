@@ -29,7 +29,7 @@ struct TransactionView: View {
     @State private var categoryExpanded = false
     @State private var showDatePicker = false
     
-    @State private var selectedType = 1
+    @State private var selectedType: TransactionType = .expense
     @State private var titleText = ""
     @State private var amountText = ""
     @State private var noteText = ""
@@ -151,8 +151,8 @@ struct TransactionView: View {
                 
                 ToolbarItem(placement: .principal) {
                     Picker("", selection: $selectedType) {
-                        Text("支出").tag(1)
-                        Text("收入").tag(2)
+                        Text("支出").tag(TransactionType.expense)
+                        Text("收入").tag(TransactionType.income)
                     }
                     .pickerStyle(.segmented)
                     .frame(width: 130)
@@ -198,7 +198,7 @@ struct TransactionView: View {
                 amountText = NSDecimalNumber(decimal: tx.amount).stringValue
                 noteText = tx.remark ?? ""
                 selectedDate = tx.date
-                selectedType = tx.type == 0 ? 1 : 2
+                selectedType = tx.transactionType
                 selectedCategory = viewModel.categories.first { $0.name == tx.categoryID }
                 
                 lastSavedSnapshot = makeSnapshot()
@@ -247,7 +247,7 @@ struct TransactionView: View {
                         print("已选择图片，size = \(image.size)")
                         isRecognizing = true
                         
-                        recognizeTransaction(image: image) { result in
+                        AIService.shared.recognizeTransaction(image: image) { result in
                             DispatchQueue.main.async {
                                 isRecognizing = false
                                 
@@ -268,27 +268,13 @@ struct TransactionView: View {
                 AIRecognizingOverlay()
             }
         }
-        .onAppear {
-            NotificationCenter.default.addObserver(
-                forName: UIResponder.keyboardWillShowNotification,
-                object: nil,
-                queue: .main
-            ) { notification in
-                if let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect {
-                    keyboardHeight = frame.height
-                }
-            }
-            
-            NotificationCenter.default.addObserver(
-                forName: UIResponder.keyboardWillHideNotification,
-                object: nil,
-                queue: .main
-            ) { _ in
-                keyboardHeight = 0
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notification in
+            if let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect {
+                keyboardHeight = frame.height
             }
         }
-        .onDisappear {
-            NotificationCenter.default.removeObserver(self)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardHeight = 0
         }
     }
     
@@ -322,7 +308,7 @@ struct TransactionView: View {
             name: titleText.isEmpty ? category.name : titleText,
             categoryID: category.name,
             amount: amount,
-            type: selectedType == 1 ? 0 : 1,
+            type: selectedType,
             date: selectedDate,
             remark: noteText.isEmpty ? nil : noteText
         )
@@ -369,15 +355,6 @@ struct TransactionView: View {
         selectedCategory != nil && Double(amountText) ?? 0 > 0
     }
     
-    private var modeTitle: String {
-        switch mode {
-        case .add:
-            return "新增记录"
-        case .edit:
-            return "记录详情"
-        }
-    }
-    
     private func makeSnapshot() -> EditSnapshot {
         EditSnapshot(
             name: titleText,
@@ -395,7 +372,7 @@ struct TransactionView: View {
             amountText,
             noteText,
             selectedCategory?.name ?? "",
-            "\(selectedType)",
+            "\(selectedType.rawValue)",
             "\(selectedDate.timeIntervalSince1970)"
         ].joined()
     }
@@ -404,7 +381,7 @@ struct TransactionView: View {
         let name: String
         let category: String
         let amount: String
-        let type: Int
+        let type: TransactionType
         let date: Date
         let remark: String
     }
@@ -436,7 +413,8 @@ struct TransactionView: View {
             }
             
             if let type = result.type {
-                selectedType = type
+                // AI 返回：1 = 支出，2 = 收入
+                selectedType = type == 1 ? .expense : .income
             }
         }
     }

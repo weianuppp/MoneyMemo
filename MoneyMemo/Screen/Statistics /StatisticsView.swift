@@ -88,13 +88,6 @@ struct StatisticsView: View {
             }
             .navigationTitle("统计")
             .background(Color(.systemGroupedBackground))
-            .sheet(isPresented: $showRangePicker) {
-                RangePickerSheet(
-                    startDate: $startDate,
-                    endDate: $endDate,
-                    showRangePicker: $showRangePicker
-                )
-            }
             // MARK: - 监听 UI 状态变化 → 刷新
             .onChange(of: selectedRange) { _ in refresh() }
             .onChange(of: selectedDate) { _ in refresh() }

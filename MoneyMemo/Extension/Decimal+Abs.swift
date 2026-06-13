@@ -11,4 +11,8 @@ extension Decimal {
     var absValue: Decimal {
         self < 0 ? -self : self
     }
+
+    var doubleValue: Double {
+        NSDecimalNumber(decimal: self).doubleValue
+    }
 }

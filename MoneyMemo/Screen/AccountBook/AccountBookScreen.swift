@@ -11,7 +11,7 @@ struct AccountBookScreen: View {
     
     @EnvironmentObject var appSettings: AppSettings
     
-    @StateObject private var viewModel = AccountBookViewModel()
+    @EnvironmentObject var viewModel: AccountBookViewModel
     @State private var showAddSheet = false
     @State private var selectedRange: TimeRange = .month
     @State private var showDeleteConfirm = false

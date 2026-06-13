@@ -41,7 +41,11 @@ struct Transaction: Identifiable, Codable {
     }
     
     
+    var transactionType: TransactionType {
+        TransactionType(rawValue: type) ?? .expense
+    }
+
     var typeName: String {
-        return type == 0 ? "支出" : "收入"
+        transactionType.displayName
     }
 }

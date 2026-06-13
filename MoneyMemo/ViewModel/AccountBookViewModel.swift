@@ -8,7 +8,6 @@
 import Foundation
 import Combine
 import Supabase
-import Foundation
 import PostgREST
 
 @MainActor
@@ -17,7 +16,7 @@ final class AccountBookViewModel: ObservableObject {
     @Published var transactions: [Transaction] = []
     @Published var categories: [Category] = []
     
-    private let repository = AccountBookRepository()
+    private let repository = AccountBookRepository.shared
     
     // MARK: - 获取全部交易数据
     func loadAll(userID: Int) async {
@@ -48,11 +47,11 @@ final class AccountBookViewModel: ObservableObject {
         }
         
         let expense = filtered
-            .filter { $0.type == 0 }
+            .filter { $0.transactionType == .expense }
             .reduce(Decimal(0)) { $0 + $1.amount }
-        
+
         let income = filtered
-            .filter { $0.type == 1 }
+            .filter { $0.transactionType == .income }
             .reduce(Decimal(0)) { $0 + $1.amount }
         
         return (expense, income)
@@ -76,7 +75,7 @@ final class AccountBookViewModel: ObservableObject {
             }
             
             let amount = transactions.reduce(Decimal(0)) { result, t in
-                t.type == 0 ? result - t.amount : result + t.amount
+                t.transactionType == .expense ? result - t.amount : result + t.amount
             }
             
             return CategorySummary(
@@ -87,8 +86,7 @@ final class AccountBookViewModel: ObservableObject {
         }
         
         return summaries.sorted {
-            abs(NSDecimalNumber(decimal: $0.amount).doubleValue) >
-            abs(NSDecimalNumber(decimal: $1.amount).doubleValue)
+            abs($0.amount.doubleValue) > abs($1.amount.doubleValue)
         }
     }
     
@@ -111,9 +109,10 @@ final class AccountBookViewModel: ObservableObject {
         transactions.filter { tx in
             
             // 类型
-            if filter.type != 0 {
-                if filter.type == 1 && tx.type != 0 { return false } // 支出
-                if filter.type == 2 && tx.type != 1 { return false } // 收入
+            switch filter.type {
+            case 1 where tx.transactionType != .expense: return false
+            case 2 where tx.transactionType != .income:  return false
+            default: break
             }
             
             // 分类
@@ -140,24 +139,24 @@ final class AccountBookViewModel: ObservableObject {
         title: String,
         amountText: String,
         category: Category?,
-        type: Int,
+        type: TransactionType,
         date: Date,
         remark: String?
     ) async throws {
         guard let category,
               let amount = Double(amountText),
               amount > 0 else { return }
-        
+
         let create = TransactionCreate(
             userID: 1,
             name: title.isEmpty ? category.name : title,
             categoryID: category.name,
             amount: amount,
-            type: type == 1 ? 0 : 1,
+            type: type,
             date: date,
             remark: remark
         )
-        
+
         try await TransactionRepository.shared.createTransaction(create)
         await loadAll(userID: 1)
     }

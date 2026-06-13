@@ -13,7 +13,7 @@ struct TransactionCreate: Codable {
     let name: String
     let categoryID: String
     let amount: Double
-    let type: Int          // 0 支出 / 1 收入
+    let type: TransactionType
     let date: Date      
     let remark: String?
 }

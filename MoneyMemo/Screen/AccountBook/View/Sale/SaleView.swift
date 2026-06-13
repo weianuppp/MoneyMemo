@@ -20,7 +20,6 @@ struct SaleView: View {
     var body: some View {
         List {
             ForEach(viewModel.filteredTransactions(filter: filter)) { transaction in
-                let category = viewModel.category(for: transaction.categoryID)
                 Button {
                     editingTransaction = transaction
                 } label: {

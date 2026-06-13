@@ -13,7 +13,7 @@ struct TransactionUpdate: Encodable {
     let name: String
     let categoryID: String
     let amount: Double
-    let type: Int
+    let type: TransactionType
     let date: Date
     let remark: String?
 }

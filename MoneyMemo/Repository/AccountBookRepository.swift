@@ -11,8 +11,9 @@ import Foundation
 import PostgREST
 
 final class AccountBookRepository {
-    
-    
+    static let shared = AccountBookRepository()
+    private init() {}
+
     // MARK: - 获取当前用户的所有交易数据
     func fetchTransactions(userID: Int) async throws -> [Transaction] {
         try await supabase

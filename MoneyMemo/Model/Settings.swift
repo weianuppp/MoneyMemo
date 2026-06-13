@@ -30,15 +30,6 @@ struct Settings: Identifiable, Codable {
     }
     
     var isDarkMode: Bool {
-        return darkMode == 1
-    }
-    
-    var decimalFormat: String {
-        switch decimalDigits {
-        case 0: return "%.0f"
-        case 1: return "%.1f"
-        case 2: return "%.2f"
-        default: return "%.2f"
-        }
+        darkMode == 1
     }
 }

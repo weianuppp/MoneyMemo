@@ -24,7 +24,7 @@ class StatisticsViewModel: ObservableObject {
     var endDate: Date = Date()
     
     private let userID: Int
-    private let repository = AccountBookRepository()
+    private let repository = AccountBookRepository.shared
     
     init(userID: Int) {
         self.userID = userID
@@ -66,9 +66,9 @@ class StatisticsViewModel: ObservableObject {
     
     // MARK: - 收支总额统计
     func calculateSummary() {
-        totalExpense = transactions.filter { $0.type == 0 }
+        totalExpense = transactions.filter { $0.transactionType == .expense }
             .reduce(0) { $0 + $1.amount }
-        totalIncome = transactions.filter { $0.type == 1 }
+        totalIncome = transactions.filter { $0.transactionType == .income }
             .reduce(0) { $0 + $1.amount }
     }
     
@@ -80,8 +80,9 @@ class StatisticsViewModel: ObservableObject {
     ) -> [ExpenseCategory] {
         
         // 过滤交易（收入 / 支出 + 时间）
+        let targetType: TransactionType = type == .expense ? .expense : .income
         let filteredTx = transactions.filter {
-            $0.type == (type == .expense ? 0 : 1) &&
+            $0.transactionType == targetType &&
             $0.date >= startDate &&
             $0.date <= endDate
         }
@@ -102,7 +103,7 @@ class StatisticsViewModel: ObservableObject {
             return ExpenseCategory(
                 id: cat.id,
                 name: cat.name,
-                amount: NSDecimalNumber(decimal: amount).doubleValue,
+                amount: amount.doubleValue,
                 systemIcon: cat.systemIcon,
                 color: cat.uiColor
             )
@@ -140,7 +141,7 @@ class StatisticsViewModel: ObservableObject {
                 summaryDict[key] = (0, 0)
             }
             
-            if tx.type == 0 {
+            if tx.transactionType == .expense {
                 summaryDict[key]!.expense += tx.amount
             } else {
                 summaryDict[key]!.income += tx.amount
@@ -150,8 +151,8 @@ class StatisticsViewModel: ObservableObject {
         let result: [IncomeExpenseData] = summaryDict.map { key, value in
             IncomeExpenseData(
                 date: key,
-                income: NSDecimalNumber(decimal: value.income).doubleValue,
-                expense: NSDecimalNumber(decimal: value.expense).doubleValue
+                income: value.income.doubleValue,
+                expense: value.expense.doubleValue
             )
         }
             .sorted { $0.date < $1.date }
@@ -208,7 +209,8 @@ class StatisticsViewModel: ObservableObject {
         switch range {
         case .week:
             let start = calendar.dateInterval(of: .weekOfYear, for: reference)?.start ?? reference
-            let end = calendar.date(byAdding: .day, value: 6, to: start) ?? reference
+            let end = calendar.date(byAdding: .day, value: 7, to: start)?
+                .addingTimeInterval(-1) ?? reference
             return (start, end)
         case .month:
             let start = calendar.dateInterval(of: .month, for: reference)?.start ?? reference

@@ -230,6 +230,6 @@ struct SaleFilterView: View {
     }
     
     private var canSubmit: Bool {
-        true
+        !selectedCategories.isEmpty || selectedType != 0 || useCustomDateRange
     }
 }
